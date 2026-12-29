@@ -2,101 +2,55 @@
 
 <img width="200" height="250" alt="Screenshot 2026-02-22 at 6 07 40 AM" src="https://github.com/user-attachments/assets/5841df51-db6c-42a0-b426-559f1ca406fb" />
 
-
-**A natural language declarative specification format for software.**
-
-Describe what you want in markdown. An AI agent reads it, compares to your codebase, and builds what's missing.
-
-## Quick Start
-
-Start by writing a spec in markdown:
-
-```markdown
-# project name
-
-one sentence description.
-
-## components
-
-- [api](components/api.md) - what it does
-- [web](components/web.md) - what it does
-
-## constraints
-
-see [constraints.md](constraints.md)
-```
-
-Structure:
-
-```
-project/
-├── product.md        # what you're building
-├── components/       # parts of the system
-│   ├── api.md
-│   └── web.md
-├── behaviors/        # optional: cross-cutting flows
-└── constraints.md    # rules to follow
-```
-
-Point an agent at the directory. It reads the spec, compares to reality, builds what's missing.
-
-## The Spec Format
-
-See [SPEC.md](SPEC.md) for the complete language specification.
-
-**Philosophy:**
-- **Declarative** — describe WHAT, not HOW
-- **Natural language** — no grammar, LLM-parsed
-- **Composable** — specs link to specs
-- **Idempotent** — apply twice = apply once
-
-## Examples
-
-This repo contains working examples. Each example has:
-
-- `spec/` — the owl specification (markdown)
-- `impl/` — the actual implementation (code)
-
-| Example | Description |
-|---------|-------------|
-| [examples/todo](examples/todo) | Full-featured todo app (React + GraphQL) |
-| [examples/poll](examples/poll) | Instant polls (React + REST) |
-| [examples/auditor](examples/auditor) | Spec compliance checker (Node CLI) |
-| [examples/multi-agent-build](examples/multi-agent-build) | Multi-agent orchestration system |
-
-## Tools
-
-### Auditor
-
-Check if an implementation matches its spec:
-
-```bash
-node examples/auditor/impl/auditor.js <spec-dir> [impl-dir] [--json] [--strict]
-```
-
-Example:
-
-```bash
-$ node auditor/auditor.js examples/poll/spec examples/poll/impl
-
-🦉 Owl Auditor
-
-Spec: examples/poll/spec
-Impl: examples/poll/impl
-
-✅ Passed:
-   Component 'api' has implementation directory
-   Component 'web' has implementation directory
-   Constraint: express found in dependencies
-   Constraint: react found in dependencies
-
-Summary: 4/4 checks passed
-Result: PASS
-```
-
-## Why "owl"
+**A plain-language spec format for software.**
 
 "Draw two circles, then draw the rest of the owl."
 
-You sketch the circles. The agent finishes it.
-# Opus test edit Fri Feb 20 09:57:18 UTC 2026
+You write what must be true, in markdown. An agent reads it, compares it with your code, and builds what is missing.
+
+## Start
+
+Create `product.md`:
+
+```markdown
+# snip
+
+a link shortener.
+
+## capabilities
+
+- create a short link for a url
+- redirect a short code to its url
+
+## invariants
+
+- a code never changes its target
+- an unknown code returns 404
+```
+
+Then tell your agent: *read SPEC.md, then build product.md.*
+
+When a part outgrows the page, give it its own file:
+
+```
+project/
+├── product.md        # what this is. required.
+├── components/       # the parts
+├── behaviors/        # flows that cross parts
+└── constraints.md    # rules that apply everywhere
+```
+
+That is all of it. There is no parser, no schema and nothing to install. The full format is one page: [SPEC.md](SPEC.md).
+
+## Examples
+
+| Spec | Built from it |
+|------|---------------|
+| [todo](examples/todo/spec/product.md) | [React and GraphQL app](examples/todo/impl) |
+| [poll](examples/poll/spec/product.md) | [React and REST app](examples/poll/impl) |
+
+Larger ones: [fintech-demo](examples/fintech-demo/product.md) and [multi-agent-build](examples/multi-agent-build/product.md).
+
+## License
+
+[MIT](LICENSE)

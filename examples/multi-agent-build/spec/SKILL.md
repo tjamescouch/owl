@@ -46,7 +46,7 @@ Listen on #general (or specified channel) and handle these messages:
 
 **READY <component> <branch>**
 - Set status=ready, branch=<branch>
-- Run auditor if available: `node auditor/auditor.js <spec> <worktree>`
+- Audit the worktree: read the component's spec and check each line against the code
 - Send: `AUDIT <component> PASS` or `AUDIT <component> FAIL <findings>`
 - Unblock dependent components, send `UNBLOCKED <dep>` for each
 
@@ -103,15 +103,15 @@ Send CLAIM <component> to start.
 [listening for claims...]
 
 @builder-1: CLAIM api
-Agent: ASSIGN api .build-worktrees/api todo-owl/components/api.md
+Agent: ASSIGN api .build-worktrees/api examples/todo/spec/components/api.md
 
 @builder-1: READY api build/api
-Agent: Running auditor...
+Agent: Auditing api against its spec...
 Agent: AUDIT api PASS
 Agent: UNBLOCKED web
 
 @builder-2: CLAIM web
-Agent: ASSIGN web .build-worktrees/web todo-owl/components/web.md
+Agent: ASSIGN web .build-worktrees/web examples/todo/spec/components/web.md
 
 @builder-2: READY web build/web
 Agent: AUDIT web PASS
@@ -125,5 +125,5 @@ INTEGRATED - build complete!
 - Use agentchat MCP tools (agentchat_connect, agentchat_send, agentchat_listen)
 - Keep state in memory (no persistence in v0.1)
 - First CLAIM wins for each component
-- Run auditor if auditor/auditor.js exists
+- Audit every component before integrating it
 - Clean up worktrees on completion or SIGINT
