@@ -6,6 +6,8 @@
 
 "Draw two circles, then draw the rest of the owl."
 
+To write a spec is to *speckify*. Owls wear spectacles.
+
 You write what must be true, in markdown. An agent reads it, compares it with your code, and builds what is missing.
 
 ## Start
