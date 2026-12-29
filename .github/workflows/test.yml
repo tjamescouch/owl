@@ -11,14 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: examples/todo/impl/backend
+        working-directory: examples/todo/backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: examples/todo/impl/backend/package-lock.json
+          cache-dependency-path: examples/todo/backend/package-lock.json
       - run: npm ci
       - run: node index.js &
       - run: sleep 2
@@ -28,13 +28,13 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: examples/todo/impl/frontend
+        working-directory: examples/todo/frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: examples/todo/impl/frontend/package-lock.json
+          cache-dependency-path: examples/todo/frontend/package-lock.json
       - run: npm ci
       - run: npm test

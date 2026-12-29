@@ -12,7 +12,7 @@ You write what must be true, in markdown. An agent reads it, compares it with yo
 
 ## Start
 
-Create `product.md`:
+Create `owl/product.md` inside your repository:
 
 ```markdown
 # snip
@@ -30,16 +30,17 @@ a link shortener.
 - an unknown code returns 404
 ```
 
-Then tell your agent: *read SPEC.md, then build product.md.*
+Then tell your agent: *read SPEC.md, then build owl/product.md.*
 
-When a part outgrows the page, give it its own file:
+When a part outgrows the page, give it its own file inside `owl/`:
 
 ```
-project/
-├── product.md        # what this is. required.
-├── components/       # the parts
-├── behaviors/        # flows that cross parts
-└── constraints.md    # rules that apply everywhere
+repo/
+└── owl/
+    ├── product.md        # what this is. required.
+    ├── components/       # the parts
+    ├── behaviors/        # flows that cross parts
+    └── constraints.md    # rules that apply everywhere
 ```
 
 That is all of it. There is no parser, no schema and nothing to install. The full format is one page: [SPEC.md](SPEC.md).
@@ -48,10 +49,10 @@ That is all of it. There is no parser, no schema and nothing to install. The ful
 
 | Spec | Built from it |
 |------|---------------|
-| [todo](examples/todo/spec/product.md) | [React and GraphQL app](examples/todo/impl) |
-| [poll](examples/poll/spec/product.md) | [React and REST app](examples/poll/impl) |
+| [todo](examples/todo/owl/product.md) | [React and GraphQL app](examples/todo) |
+| [poll](examples/poll/owl/product.md) | [React and REST app](examples/poll) |
 
-Larger ones: [fintech-demo](examples/fintech-demo/product.md) and [multi-agent-build](examples/multi-agent-build/product.md).
+Larger ones: [fintech-demo](examples/fintech-demo/owl/product.md) and [multi-agent-build](examples/multi-agent-build/owl/product.md).
 
 ## License
 

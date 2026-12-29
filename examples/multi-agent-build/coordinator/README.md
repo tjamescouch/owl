@@ -5,7 +5,7 @@ Orchestrates parallel builds from owl specs via AgentChat.
 ## Usage
 
 ```bash
-cd examples/multi-agent-build/spec/coordinator
+cd examples/multi-agent-build/coordinator
 npm install
 node index.js <owl-spec-dir> [--channel #build] [--repo-dir .]
 ```
@@ -14,10 +14,10 @@ node index.js <owl-spec-dir> [--channel #build] [--repo-dir .]
 
 ```bash
 # From owl repo root
-node examples/multi-agent-build/spec/coordinator/index.js examples/todo/spec
+node examples/multi-agent-build/coordinator/index.js examples/todo/owl
 
 # Output:
-# Parsing owl spec: todo-owl
+# Parsing owl spec: todo
 #   Component: api (deps: none)
 #   Component: web (deps: api)
 # Creating worktrees...

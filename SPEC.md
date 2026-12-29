@@ -5,16 +5,18 @@ owl describes software in markdown. you write what must be true. an agent builds
 ## files
 
 ```
-project/
-├── product.md        # what this is. required.
-├── components/       # the parts
-│   └── api.md
-├── behaviors/        # flows that cross parts
-│   └── checkout.md
-└── constraints.md    # rules that apply everywhere
+repo/
+└── owl/
+    ├── product.md        # what this is. required.
+    ├── components/       # the parts
+    │   └── api.md
+    ├── behaviors/        # flows that cross parts
+    │   └── checkout.md
+    └── constraints.md    # rules that apply everywhere
 ```
 
-- only `product.md` is required. a small project fits in it: any section below can live there.
+- a project's spec lives in `owl/` at the root of its repository, never in a sibling repository or parallel directory.
+- only `owl/product.md` is required. a small project fits in it: any section below can live there.
 - move a part into its own file when it outgrows the page.
 - `product.md` links to every other file. a file nothing links to is not part of the spec.
 - filenames are lowercase, with hyphens between words.

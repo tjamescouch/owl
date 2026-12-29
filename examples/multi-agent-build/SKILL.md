@@ -85,9 +85,9 @@ web: building (@agent-456) [blocked by: -]
 ## example session
 
 ```
-User: coordinate build for todo-owl
+User: coordinate build for examples/todo/owl
 
-Agent: Parsing todo-owl spec...
+Agent: Parsing todo spec...
 Found 2 components:
 - api (no deps)
 - web (depends on api)
@@ -95,7 +95,7 @@ Found 2 components:
 Creating worktrees...
 Connecting to #general...
 
-BUILD STARTING - spec: todo-owl
+BUILD STARTING - spec: todo
 Available: api, web
 web depends on: api
 Send CLAIM <component> to start.
@@ -103,7 +103,7 @@ Send CLAIM <component> to start.
 [listening for claims...]
 
 @builder-1: CLAIM api
-Agent: ASSIGN api .build-worktrees/api examples/todo/spec/components/api.md
+Agent: ASSIGN api .build-worktrees/api examples/todo/owl/components/api.md
 
 @builder-1: READY api build/api
 Agent: Auditing api against its spec...
@@ -111,7 +111,7 @@ Agent: AUDIT api PASS
 Agent: UNBLOCKED web
 
 @builder-2: CLAIM web
-Agent: ASSIGN web .build-worktrees/web examples/todo/spec/components/web.md
+Agent: ASSIGN web .build-worktrees/web examples/todo/owl/components/web.md
 
 @builder-2: READY web build/web
 Agent: AUDIT web PASS
