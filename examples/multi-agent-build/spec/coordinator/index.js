@@ -400,42 +400,17 @@ function handleAudit(from, componentName, result, details) {
   printStatus();
 }
 
-// Run auditor on a component
+// Mark a component as audited
 function runAudit(componentName) {
   const comp = state.components.get(componentName);
   if (!comp) return;
 
   console.log(`[AUDITING] ${componentName}...`);
 
-  // Try to run the owl auditor
-  const auditorPath = path.join(state.repoDir, 'auditor', 'auditor.js');
-
-  if (fs.existsSync(auditorPath)) {
-    try {
-      const result = execSync(
-        `node "${auditorPath}" "${state.specDir}" "${comp.worktree}"`,
-        { cwd: state.repoDir, encoding: 'utf-8', stdio: 'pipe' }
-      );
-
-      // Check for pass/fail in output
-      if (result.includes('PASSED') || result.includes('passed')) {
-        send(`AUDIT ${componentName} PASS`);
-        handleAudit(state.agentId, componentName, 'PASS', '');
-      } else {
-        send(`AUDIT ${componentName} FAIL ${result.slice(0, 200)}`);
-        handleAudit(state.agentId, componentName, 'FAIL', result.slice(0, 200));
-      }
-    } catch (e) {
-      const output = e.stdout || e.message;
-      send(`AUDIT ${componentName} FAIL ${output.slice(0, 200)}`);
-      handleAudit(state.agentId, componentName, 'FAIL', output.slice(0, 200));
-    }
-  } else {
-    // No auditor available, auto-pass for v0.1
-    console.log(`  No auditor found, auto-passing`);
-    send(`AUDIT ${componentName} PASS (no auditor configured)`);
-    handleAudit(state.agentId, componentName, 'PASS', '');
-  }
+  // This coordinator cannot read a spec, so it passes the component unaudited and says so.
+  console.log(`  Not audited, passing`);
+  send(`AUDIT ${componentName} PASS (not audited)`);
+  handleAudit(state.agentId, componentName, 'PASS', '');
 }
 
 // Trigger integration

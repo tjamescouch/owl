@@ -1,179 +1,133 @@
-# owl specification
+# owl
 
-a natural language declarative format for software specs.
+owl describes software in markdown. you write what must be true. an agent builds what is missing.
 
-## file structure
+## files
 
 ```
 project/
-├── product.md          # root: what is this
-├── components/
-│   └── *.md            # parts of the system
-├── behaviors/
-│   └── *.md            # cross-cutting flows
-└── constraints.md      # global rules
+├── product.md        # what this is. required.
+├── components/       # the parts
+│   └── api.md
+├── behaviors/        # flows that cross parts
+│   └── checkout.md
+└── constraints.md    # rules that apply everywhere
 ```
 
-all files are markdown. all filenames lowercase.
+- only `product.md` is required. a small project fits in it: any section below can live there.
+- move a part into its own file when it outgrows the page.
+- `product.md` links to every other file. a file nothing links to is not part of the spec.
+- filenames are lowercase, with hyphens between words.
 
-## product.md
+## sections
 
-the root specification. required.
+every file starts with `# name` and one sentence saying what it is. every section is optional. leave out the empty ones.
+
+| file | section | says |
+|------|---------|------|
+| product | `## components` | a link and a few words for each part |
+| | `## behaviors` | a link and a few words for each flow |
+| | `## constraints` | a link to the rules |
+| component | `## state` | what it owns |
+| | `## capabilities` | what it can do |
+| | `## interfaces` | what it exposes, and what it depends on |
+| | `## invariants` | what is always true |
+| behavior | `## flow` | what happens, as numbered steps |
+| | `## failure modes` | what can go wrong, and what happens then |
+| constraints | any heading | rules, grouped however reads best |
+
+## example
+
+a whole spec, in three files.
+
+`product.md`
 
 ```markdown
-# product name
+# snip
 
-one sentence description.
+a link shortener.
 
 ## components
 
-- [api](components/api.md) - what it does
-- [web](components/web.md) - what it does
-
-## behaviors
-
-- [auth](behaviors/auth.md) - optional cross-cutting concerns
+- [api](components/api.md) - creates and resolves short links
 
 ## constraints
 
 see [constraints.md](constraints.md)
 ```
 
-## components/*.md
-
-each component describes a part of the system.
+`components/api.md`
 
 ```markdown
-# component name
+# api
 
-what this component is.
+http service that stores links and redirects to them.
 
 ## state
 
-what data does it own or manage?
+- links: short code, target url, visit count
 
 ## capabilities
 
-what can it do? bullet list of abilities.
+- create a short link for a url
+- redirect a short code to its url
+- count visits [not-implemented: waiting on the privacy review]
 
 ## interfaces
 
 exposes:
-- what it provides to others
-
-depends on:
-- what it needs from others
+- `POST /links` - create a link, returns its code
+- `GET /:code` - redirect to the target
 
 ## invariants
 
-what must always be true?
+- a code never changes its target
+- an unknown code returns 404
 ```
 
-## behaviors/*.md
-
-cross-cutting concerns that span components.
-
-```markdown
-# behavior name
-
-what this behavior is.
-
-## flow
-
-numbered steps describing the sequence.
-
-## failure modes
-
-what can go wrong and how to handle it.
-```
-
-## constraints.md
-
-global rules that apply everywhere.
-
-```markdown
-# constraints
-
-## security
-
-- never store secrets in code
-
-## style
-
-- typescript, strict mode
-
-## dependencies
-
-- minimal. justify every dependency.
-```
-
-## conventions
-
-### granularity
-
-components describe WHAT the system does, not HOW.
-
-wrong (in a component): `uses express.js with cors middleware on port 3000`
-
-right (in a component): `http server with cors enabled`
-
-the agent decides implementation details.
-
-specific technology choices belong in `constraints.md`, not components:
+`constraints.md`
 
 ```markdown
 # constraints
 
 ## stack
 
-- backend: node, express
-- frontend: react, vite
+- node, sqlite
 
-## ports
+## security
 
-- api on 3000
+- reject targets that are not http or https
+
+## codes
+
+> short codes are exactly 7 characters, a-z and 0-9.
 ```
 
-### escape hatches
+## writing
 
-when you must be specific, use blockquotes in an "implementation notes" section:
+- **say what, not how.** "remembers the user between visits", not "sets a cookie". technology choices go in `constraints.md`.
+- **be checkable.** a reader can tell whether each line is true. "responds within 200 ms", not "fast".
+- **say it once.** link to a fact instead of repeating it.
+- **keep it plain.** present tense for facts, imperative for rules, one idea per bullet.
+- **quote what is exact.** a blockquote is followed to the letter. use it rarely.
 
-```markdown
-## implementation notes
+## tags
 
-> use libsodium for crypto. non-negotiable.
-```
+a line without a tag is required. a tag marks a line that is not simply true yet, and always says why.
 
-use sparingly.
+| tag | means |
+|-----|-------|
+| `[unclear: question]` | nobody has decided. ask, don't guess. |
+| `[not-implemented: reason]` | known gap. leave it until asked. |
+| `[partial: what is missing]` | some of it works. |
+| `[deprecated: what replaces it]` | on its way out. don't build on it. |
 
-### voice
+## for agents
 
-- present tense: "the server accepts connections"
-- imperative for constraints: "never store secrets"
+1. read `product.md` and every file it links to.
+2. compare the spec with the code.
+3. build what is missing. fix what contradicts the spec.
+4. leave tagged gaps alone unless asked. ask about anything unclear.
+5. the spec wins. never edit it to match the code unless asked.
 
-### ambiguity
-
-if something is unclear, mark it: `[unclear: what does X mean?]`
-
-agents ask rather than guess.
-
-### implementation status
-
-specs should reflect reality. use bracket tags to mark gaps:
-
-- `[not-implemented: reason]` — spec'd but not yet built
-- `[partial: details]` — partially built, details explain what's missing
-- `[deprecated: reason]` — being removed, reason explains what replaces it
-
-these tags are greppable and consistent with `[unclear: ...]`. agents encountering these tags should note the gap rather than assuming the feature exists. do not silently implement `[not-implemented]` features without explicit instruction — the tag marks an acknowledged gap, not an implicit todo.
-
-## parsing
-
-agents don't formally parse owl specs. they read and understand them.
-
-heuristics:
-- `#` = file identity
-- `##` = major sections
-- bullet lists = items to implement
-- numbered lists = sequences/flows
-- blockquotes in implementation notes = hard constraints
+applying the same spec twice changes nothing the second time.

@@ -16,28 +16,13 @@ This is NOT a code repo. It's documentation and spec examples.
 ## Structure
 
 ```
-owl/spec.md           # The OWL format specification itself
-examples/             # Example owl specs for reference
-docs/                 # Additional documentation
-<project>-owl/        # Owl specs for specific projects (auditor, poll, todo, etc.)
+SPEC.md               # the format, on one page
+README.md             # introduction
+examples/             # specs, some with the code built from them
+docs/                 # other documentation
 ```
 
-## OWL Format Quick Ref
-
-```
-project/
-├── product.md          # Root: what is this (required)
-├── components/         # Parts of the system (or components.md)
-│   └── *.md
-├── behaviors/          # Cross-cutting flows
-│   └── *.md
-└── constraints.md      # Global rules
-```
-
-- Components describe WHAT, not HOW
-- Technology choices go in `constraints.md`
-- Mark unknowns: `[unclear: ...]`, `[not-implemented: ...]`, `[partial: ...]`
-- Agents read and understand owl specs — no formal parser
+Read `SPEC.md` before writing or editing a spec. It is the only definition of the format.
 
 ## Repo Workflow
 
@@ -60,7 +45,7 @@ git add -A && git commit -m "<message>"
 - All spec files are markdown, all filenames lowercase.
 - Present tense: "the server accepts connections"
 - Imperative for constraints: "never store secrets"
-- When editing owl specs, follow the format in `owl/spec.md`.
+- When editing owl specs, follow the format in `SPEC.md`.
 
 ## Public Server Notice
 
