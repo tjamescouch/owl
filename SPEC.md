@@ -34,6 +34,7 @@ every file starts with `# name` and one sentence saying what it is. every sectio
 | | `## capabilities` | what it can do |
 | | `## interfaces` | what it exposes, and what it depends on |
 | | `## invariants` | what is always true |
+| | `## perceptions` | what a person must see, hear or feel |
 | behavior | `## flow` | what happens, as numbered steps |
 | | `## failure modes` | what can go wrong, and what happens then |
 | constraints | any heading | rules, grouped however reads best |
@@ -112,6 +113,26 @@ exposes:
 - **say it once.** link to a fact instead of repeating it.
 - **keep it plain.** present tense for facts, imperative for rules, one idea per bullet.
 - **quote what is exact.** a blockquote is followed to the letter. use it rarely.
+
+## perceptual requirements
+
+some requirements are settled only by a person: the page looks nice, the rain sounds close. a **perceptual requirement** keeps that word and says what would prove it.
+
+```markdown
+## perceptions
+
+- the chart page looks nice. [partial: built, not yet judged]
+  - judges: 40 people who read charts at work and have not seen it
+  - asked: "which page looks nicer?", beside a page the author calls nice, sides shuffled, names hidden
+  - passes: 20 or more choose ours
+```
+
+- **name the judges, the question, the comparison and the pass mark**, all before anyone looks. until then the line is `[unclear: question]`.
+- **the tag comes off when people pass it**, with the result and its date in place of the tag. a big enough change to what they saw puts the tag back.
+- **a measurement can guard it, never prove it.** contrast and spacing can be checked on every build. they do not make a page nice.
+- **people are the ground truth. a vision model can stand in for them** once it has matched their answers on examples it was not tuned on. the result then says `by proxy`. before that, its opinion is a hint and the tag stays.
+
+how to run one: [docs/perceptual-requirements.md](docs/perceptual-requirements.md).
 
 ## tags
 
