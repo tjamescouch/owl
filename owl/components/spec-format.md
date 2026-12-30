@@ -13,6 +13,7 @@ the one-page markdown specification grammar (`SPEC.md`) defining how repositorie
 - fit an entire small project inside `owl/product.md` without requiring subdirectories or a separate constraints file
 - split growing parts into `components/`, cross-cutting flows into `behaviors/`, and global rules into `constraints.md`, all reachable via relative markdown links from `owl/product.md`
 - distinguish required behavior (untagged bullets) from undecided questions, deferred work, partial implementations, and deprecated surfaces via explicit colon-reason tags
+- state what only a person can judge as a perceptual requirement, with its judges, question, comparison and pass mark
 - mark verbatim requirements with markdown blockquotes (`>`) that implementations must obey to the letter
 
 ## interfaces

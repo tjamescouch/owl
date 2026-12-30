@@ -43,7 +43,7 @@ repo/
     └── constraints.md    # rules that apply everywhere
 ```
 
-That is all of it. There is no parser, no schema and nothing to install. The full format is one page: [SPEC.md](SPEC.md).
+That is all of it. There is no parser, no schema and nothing to install. The full format is one page: [SPEC.md](SPEC.md). For words like "nice", see [perceptual requirements](docs/perceptual-requirements.md).
 
 ## Examples
 
