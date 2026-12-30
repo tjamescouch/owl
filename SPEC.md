@@ -156,10 +156,11 @@ to **up-specify** is to raise a spec's resolution: the same requirements, said m
 
 ## for agents
 
-1. read `product.md` and every file it links to.
-2. compare the spec with the code.
-3. build what is missing. fix what contradicts the spec.
-4. leave tagged gaps alone unless asked. ask about anything unclear.
-5. the spec wins. never edit it to match the code unless asked.
+1. **synchronous spec update, asynchronous execution.** the lead agent updates `owl/` synchronously with the author to define or revise what must be true. once `owl/` is committed, worker sub-agents execute asynchronously against the specification to make the implementation, tests, and proofs match it.
+2. read `product.md` and every file it links to.
+3. compare the spec with the code.
+4. build what is missing. fix what contradicts the spec.
+5. leave tagged gaps alone unless asked. ask about anything unclear.
+6. the spec wins. never edit it to match the code unless asked.
 
 applying the same spec twice changes nothing the second time.
