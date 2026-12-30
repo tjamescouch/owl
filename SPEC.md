@@ -124,6 +124,15 @@ a line without a tag is required. a tag marks a line that is not simply true yet
 | `[partial: what is missing]` | some of it works. |
 | `[deprecated: what replaces it]` | on its way out. don't build on it. |
 
+## up-specifying
+
+to **up-specify** is to raise a spec's resolution: the same requirements, said more exactly. it is the one edit to the spec an agent makes after building, and only when asked.
+
+- **sharpen what is now exactly true.** the measured tolerance, the rule and the order it applies in, what the coverage is, what is refused by name. a fact a reader can check, in place of a word they cannot.
+- **add what should be true, tagged.** a capability or invariant the system wants is `[not-implemented: reason]`. a decision that is the author's is `[unclear: question]`. this is how an agent brings an idea to an author who reads the spec and skims the code.
+- **more precise, not longer.** no changelog and no account of the work: present tense, what must be true.
+- **never weaken a requirement to match the code.** a gap keeps its tag and says what is missing.
+
 ## for agents
 
 1. read `product.md` and every file it links to.
