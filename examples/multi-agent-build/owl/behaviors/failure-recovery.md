@@ -47,8 +47,8 @@ when two builders CLAIM same component within 1 second:
 builder-A: CLAIM <component>
 builder-B: CLAIM <component>  (nearly simultaneous)
 coordinator: uses timestamp, earlier wins
-coordinator: ACK <component> <builder-A>
-coordinator: REJECT <component> <builder-B> "already claimed"
+coordinator: ASSIGN <component> <builder-A>
+coordinator: REJECTED <component> "already claimed"
 ```
 
 builder-B should CLAIM a different component.

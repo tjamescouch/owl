@@ -29,7 +29,7 @@ exposes (via AgentChat):
 - `ABORT <component> <reason>` - giving up, reclaim task
 
 depends on:
-- coordinator: ACK for assignment, MERGED for dependencies
+- coordinator: ASSIGN for assignment, MERGED for dependencies
 - auditor: AUDIT result for iteration
 - owl spec: component requirements
 

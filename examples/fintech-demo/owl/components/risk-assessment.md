@@ -10,10 +10,10 @@ Tool for evaluating financial risks using models.
 
 ## Capabilities
 
-- Run simulations on portfolios
+- Run simulations on portfolios [not-implemented: demo scores a static return series]
 - Calculate VaR (Value at Risk)
-- Identify high-risk assets
-- Generate compliance reports
+- Identify high-risk assets [not-implemented: no asset-level holdings]
+- Generate compliance reports [partial: GET /reports/latest returns the last assessment shape]
 
 ## Interfaces
 

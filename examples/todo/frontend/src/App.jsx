@@ -100,6 +100,16 @@ const TOGGLE_ALL = gql`
   }
 `;
 
+const RESTORE_TODO = gql`
+  mutation RestoreTodo($id: ID!, $title: String!, $description: String, $completed: Boolean!, $priority: Priority!, $dueDate: String, $tags: [String!]!, $createdAt: String!) {
+    restoreTodo(id: $id, title: $title, description: $description, completed: $completed, priority: $priority, dueDate: $dueDate, tags: $tags, createdAt: $createdAt) {
+      id
+      title
+      completed
+    }
+  }
+`;
+
 const tagColors = [
   '#3498db', '#9b59b6', '#1abc9c', '#e67e22', '#e74c3c',
   '#2ecc71', '#f39c12', '#8e44ad', '#16a085', '#d35400',
@@ -110,14 +120,24 @@ function getTagColor(tag, allTags) {
   return tagColors[index % tagColors.length];
 }
 
+function parseLocalDate(value) {
+  if (!value) return null;
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (dateOnly) {
+    return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]));
+  }
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+}
+
 function getDueDateStatus(dueDate) {
-  if (!dueDate) return null;
-  const due = new Date(dueDate);
+  const due = parseLocalDate(dueDate);
+  if (!due) return null;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  due.setHours(0, 0, 0, 0);
 
-  const diffDays = Math.ceil((due - today) / (1000 * 60 * 60 * 24));
+  const diffDays = Math.round((due - today) / (1000 * 60 * 60 * 24));
 
   if (diffDays < 0) return { status: 'overdue', color: '#e74c3c', label: `${Math.abs(diffDays)} days overdue` };
   if (diffDays === 0) return { status: 'today', color: '#f39c12', label: 'Due today' };
@@ -150,7 +170,8 @@ function App() {
   });
 
   const [addTodo] = useMutation(ADD_TODO, { onCompleted: () => refetch() });
-  const [toggleTodo] = useMutation(TOGGLE_TODO);
+  const [toggleTodo] = useMutation(TOGGLE_TODO, { onCompleted: () => refetch() });
+  const [restoreTodo] = useMutation(RESTORE_TODO, { onCompleted: () => refetch() });
   const [deleteTodo] = useMutation(DELETE_TODO, { onCompleted: () => refetch() });
   const [clearCompleted] = useMutation(CLEAR_COMPLETED, { onCompleted: () => refetch() });
   const [importData] = useMutation(IMPORT_DATA, { onCompleted: () => refetch() });
@@ -182,6 +203,10 @@ function App() {
       if ((e.ctrlKey || e.metaKey) && ['1', '2', '3'].includes(e.key)) {
         e.preventDefault();
         setFilter(['ALL', 'ACTIVE', 'COMPLETED'][parseInt(e.key) - 1]);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        setDarkMode((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -245,23 +270,31 @@ function App() {
     );
   };
 
-  const handleDelete = (todo) => {
+  const handleDelete = async (todo) => {
     setDeletedTodo(todo);
-    setShowUndo(true);
-    deleteTodo({ variables: { id: todo.id } });
-    // Auto-hide undo after 5 seconds
-    setTimeout(() => setShowUndo(false), 5000);
+    try {
+      await deleteTodo({ variables: { id: todo.id } });
+      setShowUndo(true);
+      // Auto-hide undo after 5 seconds
+      setTimeout(() => setShowUndo(false), 5000);
+    } catch (err) {
+      setDeletedTodo(null);
+      setShowUndo(false);
+    }
   };
 
   const handleUndo = () => {
     if (deletedTodo) {
-      addTodo({
+      restoreTodo({
         variables: {
+          id: deletedTodo.id,
           title: deletedTodo.title,
           description: deletedTodo.description,
+          completed: deletedTodo.completed,
           priority: deletedTodo.priority.toUpperCase(),
           dueDate: deletedTodo.dueDate,
           tags: deletedTodo.tags,
+          createdAt: deletedTodo.createdAt,
         },
       });
       setDeletedTodo(null);
@@ -532,7 +565,7 @@ function App() {
                 onChange={() => toggleTodo({ variables: { id: todo.id } })}
                 className="todo-checkbox"
               />
-              <span className={`priority-dot priority-${todo.priority}`} title={`${todo.priority} priority`} />
+              <span className={`priority-dot priority-${String(todo.priority).toLowerCase()}`} title={`${todo.priority} priority`} />
               <div className="todo-content" onClick={() => setExpandedTodo(expandedTodo === todo.id ? null : todo.id)} style={{ cursor: 'pointer' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span className="todo-title">{todo.title}</span>
@@ -564,7 +597,7 @@ function App() {
                         {dueDateInfo.label}
                       </span>
                     ) : (
-                      <span style={{ color: '#888' }}>Due: {new Date(todo.dueDate).toLocaleDateString()}</span>
+                      <span style={{ color: '#888' }}>Due: {(parseLocalDate(todo.dueDate) || new Date(todo.dueDate)).toLocaleDateString()}</span>
                     );
                   })()}
                   {todo.tags.length > 0 && (

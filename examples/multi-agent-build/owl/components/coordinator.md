@@ -15,7 +15,7 @@ manages the build process: parses specs, creates tasks, assigns agents, tracks p
 - parse owl spec from directory path
 - generate task graph with dependencies from component interfaces
 - broadcast available tasks to #build channel
-- accept CLAIM messages, confirm with ACK
+- accept CLAIM messages, confirm with ASSIGN
 - track PROGRESS messages, detect timeouts
 - route READY to auditor, wait for AUDIT result
 - trigger merge on AUDIT PASS
@@ -25,7 +25,7 @@ manages the build process: parses specs, creates tasks, assigns agents, tracks p
 
 exposes (via AgentChat):
 - `TASKS <spec-url>` - announces available components
-- `ACK <component> <agent>` - confirms assignment
+- `ASSIGN <component> <worktree> <spec>` - confirms assignment
 - `TIMEOUT <component>` - announces reclaimed task
 - `MERGED <component>` - announces successful merge
 

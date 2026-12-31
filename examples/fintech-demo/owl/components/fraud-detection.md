@@ -10,10 +10,10 @@ Multi-agent system for real-time fraud monitoring.
 
 ## Capabilities
 
-- Analyze transaction patterns for anomalies
-- Score risk levels (low/medium/high)
+- Analyze transaction patterns for anomalies [partial: amount, location, and device rules]
+- Score risk levels (low/medium/high) [partial: numeric score 0-1]
 - Block suspicious transactions
-- Learn from confirmed fraud cases
+- Learn from confirmed fraud cases [partial: feedback updates alert status only]
 
 ## Interfaces
 
@@ -28,7 +28,7 @@ Depends on:
 
 ## Invariants
 
-- False positive rate < 1%
-- All decisions auditable
-- Models retrained weekly
-- Privacy: No user data retained beyond 24h
+- False positive rate < 1% [not-implemented: no measured evaluation set]
+- All decisions auditable [partial: alerts stay in memory]
+- Models retrained weekly [not-implemented: no trained model]
+- Privacy: No user data retained beyond 24h [partial: in-memory alerts are process-lifetime only]

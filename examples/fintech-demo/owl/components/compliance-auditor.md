@@ -10,17 +10,17 @@ Automated tool to check code and processes against financial regulations.
 
 ## Capabilities
 
-- Parse OWL specs for compliance requirements
-- Scan codebase for violations (e.g., unencrypted data)
-- Generate remediation plans
-- Schedule recurring audits
+- Parse OWL specs for compliance requirements [partial: reads product, components, and constraints]
+- Scan codebase for violations (e.g., unencrypted data) [partial: flags hardcoded secrets]
+- Generate remediation plans [not-implemented: report lists findings only]
+- Schedule recurring audits [not-implemented: CLI runs once]
 
 ## Interfaces
 
 Exposes:
-- CLI command: `owl-audit <spec-dir> <code-dir>`
-- API endpoint: POST /audit with spec and code payloads
-- Report viewer: Web dashboard for findings
+- CLI command: `node index.js <spec-dir> [code-dir]`
+- API endpoint: POST /audit with spec and code payloads [not-implemented: CLI only]
+- Report viewer: Web dashboard for findings [not-implemented: JSON on stdout]
 
 Depends on:
 - Code parser (e.g., ESLint plugins for security)

@@ -1,40 +1,59 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 
-const app = express();
-const PORT = 3001;
-
-app.use(bodyParser.json());
-
-// Mock anomaly threshold
+const PORT = Number(process.env.PORT) || 3001;
 const THRESHOLD = 0.7;
 
-// Simple risk score (mock ML)
-function calculateRisk(tx) {
+function calculateRisk(tx = {}) {
   let risk = 0;
-  if (tx.amount > 1000) risk += 0.4;
-  if (tx.location !== 'US') risk += 0.3; // Mock geo
+  const amount = typeof tx.amount === 'number' ? tx.amount : Number(tx.amount);
+  if (Number.isFinite(amount) && amount > 1000) risk += 0.4;
+  if (typeof tx.location === 'string' && tx.location !== 'US') risk += 0.3;
   if (tx.device === 'new') risk += 0.3;
   return Math.min(1, risk);
 }
 
-app.post('/transaction', (req, res) => {
-  const tx = req.body;
-  const risk = calculateRisk(tx);
-  const alert = risk > THRESHOLD;
-  
-  if (alert) {
-    console.log('ALERT: High risk transaction', tx);
-  }
-  
-  res.json({ risk, alert, message: alert ? 'Review required' : 'Approved' });
-});
+function createApp() {
+  const app = express();
+  const alerts = [];
+  app.use(bodyParser.json());
 
-app.get('/alerts', (req, res) => {
-  // Mock alerts
-  res.json([{ id: 1, txId: '123', risk: 0.8, status: 'pending' }]);
-});
+  app.post('/transaction', (req, res) => {
+    const tx = req.body || {};
+    const risk = calculateRisk(tx);
+    const alert = risk > THRESHOLD;
 
-app.listen(PORT, () => {
-  console.log(`Fraud Detection running on port ${PORT}`);
-});
+    if (alert) {
+      alerts.push({ id: alerts.length + 1, tx, risk, status: 'pending' });
+    }
+
+    res.json({
+      risk,
+      alert,
+      blocked: alert,
+      message: alert ? 'Blocked for review' : 'Approved',
+    });
+  });
+
+  app.get('/alerts', (req, res) => {
+    res.json(alerts);
+  });
+
+  app.post('/feedback', (req, res) => {
+    const { id, outcome } = req.body || {};
+    const alert = alerts.find((item) => item.id === id);
+    if (!alert) return res.status(404).json({ error: 'Alert not found' });
+    alert.status = outcome === 'fraud' ? 'confirmed' : 'cleared';
+    res.json(alert);
+  });
+
+  return app;
+}
+
+if (require.main === module) {
+  createApp().listen(PORT, () => {
+    console.log(`Fraud Detection running on port ${PORT}`);
+  });
+}
+
+module.exports = { calculateRisk, createApp };

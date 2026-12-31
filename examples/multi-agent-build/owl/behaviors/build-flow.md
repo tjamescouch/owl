@@ -16,9 +16,9 @@ coordinator: broadcasts TASKS <spec-url> to #build
 
 ```
 builder-A: CLAIM <component-1>
-coordinator: ACK <component-1> <builder-A>
+coordinator: ASSIGN <component-1> <builder-A>
 builder-B: CLAIM <component-2>
-coordinator: ACK <component-2> <builder-B>
+coordinator: ASSIGN <component-2> <builder-B>
 ...
 ```
 
@@ -87,9 +87,9 @@ Human      Coordinator    Builder-A    Builder-B    Auditor
   |             |--TASKS----------------->|           |
   |             |             |            |           |
   |             |<--CLAIM-api-|            |           |
-  |             |---ACK------>|            |           |
+  |             |--ASSIGN---->|            |           |
   |             |             |<--CLAIM-web|           |
-  |             |             |---ACK----->|           |
+  |             |             |--ASSIGN--->|           |
   |             |             |            |           |
   |             |<--PROGRESS--|            |           |
   |             |             |<--PROGRESS-|           |

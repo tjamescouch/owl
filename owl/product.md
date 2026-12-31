@@ -1,6 +1,6 @@
 # owl
 
-a plain-language markdown specification format for software, paired with reference examples and an automated conformance linter.
+a plain-language markdown specification format for software, paired with reference examples and a conformance linter that is specified but not yet implemented.
 
 ## components
 

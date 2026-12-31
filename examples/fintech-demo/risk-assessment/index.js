@@ -1,41 +1,43 @@
 const express = require('express');
-const jstat = require('jstat');
-const fs = require('fs');
+const { calculateVaR, assess } = require('./var');
 
-const app = express();
-app.use(express.json());
-const PORT = 3002;
-
-// Mock portfolio data
+const PORT = Number(process.env.PORT) || 3002;
 const portfolio = [1000, -200, 500, 300, -100]; // Returns
 
-// Calculate VaR (95% confidence)
-function calculateVaR(returns, confidence = 0.95) {
-  const sorted = [...returns].sort((a, b) => a - b);
-  const index = Math.floor(sorted.length * (1 - confidence));
-  return sorted[index] || 0;
+function createApp() {
+  const app = express();
+  app.use(express.json());
+
+  app.post('/assess', (req, res) => {
+    try {
+      const returns = req.body && req.body.returns !== undefined ? req.body.returns : portfolio;
+      const confidence = req.body && req.body.confidence !== undefined ? req.body.confidence : 0.99;
+      res.json(assess(returns, confidence));
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  app.get('/reports/:id', (req, res) => {
+    if (req.params.id !== 'latest') {
+      return res.status(404).json({ error: 'Report not found' });
+    }
+    res.json({ id: 'latest', ...assess(portfolio, 0.99) });
+  });
+
+  return app;
 }
 
-// POST /assess
-app.post('/assess', (req, res) => {
-  const { returns, confidence = 0.95 } = req.body;
-  const varValue = calculateVaR(returns || portfolio, confidence);
-  const report = {
-    var95: varValue,
-    worstCase: Math.min(...(returns || portfolio)),
-    avgReturn: jstat.mean(returns || portfolio),
-    confidence
-  };
-  res.json(report);
-});
+if (require.main === module) {
+  if (process.argv[2] === 'assess') {
+    const report = assess(portfolio, 0.99);
+    console.log(JSON.stringify(report, null, 2));
+    process.exit(0);
+  }
 
-// CLI mode
-if (process.argv[2] === 'assess') {
-  const report = { var95: calculateVaR(portfolio), ... };
-  console.log(JSON.stringify(report, null, 2));
-  process.exit(0);
+  createApp().listen(PORT, () => {
+    console.log(`Risk Assessment on port ${PORT}`);
+  });
 }
 
-app.listen(PORT, () => {
-  console.log(`Risk Assessment on port ${PORT}`);
-});
+module.exports = { createApp, calculateVaR, assess, portfolio };

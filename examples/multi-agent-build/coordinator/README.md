@@ -53,12 +53,12 @@ And responds with:
 3. Connects to AgentChat and announces available work
 4. Assigns components to builders on CLAIM
 5. Tracks progress and dependency resolution
-6. Passes READY components without auditing them [not-implemented: auditing needs an agent that reads the spec]
+6. Requests an audit when a component is READY and waits for `AUDIT <component> PASS|FAIL`
 7. Triggers integration when all audited
 
 ## Environment
 
-- `AGENTCHAT_URL` - WebSocket URL (default: wss://agentchat-server.fly.dev)
+- `AGENTCHAT_URL` - WebSocket URL (default: ws://localhost:6667; set `AGENTCHAT_PUBLIC=true` to use the public server)
 
 ## Builder Agent Workflow
 
