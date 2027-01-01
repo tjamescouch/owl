@@ -4,7 +4,7 @@
   "description": "OWL compliance auditor for FinTech regs",
   "main": "index.js",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test index.test.js",
     "audit": "node index.js"
   },
   "dependencies": {

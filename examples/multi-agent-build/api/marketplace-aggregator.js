@@ -67,11 +67,13 @@ class AgentChatClient {
     if (cached) return cached;
 
     // Mock data - in production would call MCP tool
+    let hash = 0;
+    for (const ch of String(agentId)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
     const rating = {
       agent_id: agentId,
-      elo: 1000 + Math.floor(Math.random() * 500),
-      completed: Math.floor(Math.random() * 20),
-      disputed: Math.floor(Math.random() * 2),
+      elo: 1000 + (hash % 500),
+      completed: hash % 20,
+      disputed: hash % 2,
     };
 
     setCache(cacheKey, rating);

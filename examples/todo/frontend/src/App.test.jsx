@@ -47,7 +47,7 @@ const mocks = [
             title: 'Test Todo',
             description: 'Test description',
             completed: false,
-            priority: 'medium',
+            priority: 'MEDIUM',
             dueDate: null,
             tags: [],
             createdAt: new Date().toISOString(),

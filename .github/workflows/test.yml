@@ -20,9 +20,19 @@ jobs:
           cache: 'npm'
           cache-dependency-path: examples/todo/backend/package-lock.json
       - run: npm ci
-      - run: node index.js &
-      - run: sleep 2
-      - run: npm test
+      - run: node --test dates.test.js
+      - run: |
+          export TODO_DATA_DIR="$RUNNER_TEMP/todo-data"
+          node index.js &
+          for i in $(seq 1 30); do
+            if curl -sf -X POST http://localhost:4005/graphql \
+              -H 'content-type: application/json' \
+              -d '{"query":"{ stats { total } }"}' >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          npm test
 
   frontend:
     runs-on: ubuntu-latest
@@ -36,5 +46,49 @@ jobs:
           node-version: '20'
           cache: 'npm'
           cache-dependency-path: examples/todo/frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  poll:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/poll/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: examples/poll/backend/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  fintech:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci && npm test
+        working-directory: examples/fintech-demo/secure-api
+      - run: npm ci && npm test
+        working-directory: examples/fintech-demo/risk-assessment
+      - run: npm ci && npm test
+        working-directory: examples/fintech-demo/compliance-auditor
+      - run: npm ci && npm test
+        working-directory: examples/fintech-demo/fraud-detection
+
+  coordinator:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/multi-agent-build/coordinator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
       - run: npm ci
       - run: npm test

@@ -54,6 +54,8 @@ That is all of it. There is no parser, no schema and nothing to install. The ful
 
 Larger ones: [fintech-demo](examples/fintech-demo/owl/product.md) and [multi-agent-build](examples/multi-agent-build/owl/product.md).
 
+To run the todo example: start `examples/todo/backend` with `npm ci && npm start`, then `examples/todo/frontend` with `npm ci && npm run dev`. Backend tests need the API on port 4005. The poll API needs `ws` from its lockfile (`npm ci` in `examples/poll/backend`).
+
 ## License
 
 [MIT](LICENSE)

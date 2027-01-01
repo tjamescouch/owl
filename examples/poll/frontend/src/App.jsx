@@ -97,12 +97,18 @@ function Poll() {
   const [live, setLive] = useState(false);
 
   useEffect(() => {
-    const votedPolls = JSON.parse(localStorage.getItem('votedPolls') || '[]');
-    setVoted(votedPolls.includes(id));
+    let votedPolls = [];
+    try {
+      votedPolls = JSON.parse(localStorage.getItem('votedPolls') || '[]');
+    } catch {
+      votedPolls = [];
+    }
+    setVoted(Array.isArray(votedPolls) && votedPolls.includes(id));
 
     // Connect to WebSocket for live updates
     const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsHost = window.location.host.replace(/:\d+$/, ':4010');
+    const apiPort = import.meta.env.VITE_API_PORT || '4010';
+    const wsHost = `${window.location.hostname}:${apiPort}`;
     const ws = new WebSocket(`${wsProtocol}//${wsHost}/polls/${id}/stream`);
 
     ws.onopen = () => setLive(true);
@@ -125,13 +131,23 @@ function Poll() {
   const vote = async (optionIndex) => {
     if (voted) return;
 
-    await fetch(`${API}/polls/${id}/vote`, {
+    const res = await fetch(`${API}/polls/${id}/vote`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ option: optionIndex }),
     });
+    if (!res.ok) {
+      setError('Vote failed');
+      return;
+    }
 
-    const votedPolls = JSON.parse(localStorage.getItem('votedPolls') || '[]');
+    let votedPolls = [];
+    try {
+      votedPolls = JSON.parse(localStorage.getItem('votedPolls') || '[]');
+    } catch {
+      votedPolls = [];
+    }
+    if (!Array.isArray(votedPolls)) votedPolls = [];
     localStorage.setItem('votedPolls', JSON.stringify([...votedPolls, id]));
     setVoted(true);
     // No manual refetch needed - WebSocket will push the update

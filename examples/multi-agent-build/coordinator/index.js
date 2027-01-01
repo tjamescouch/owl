@@ -12,6 +12,7 @@ import path from 'path';
 import { execSync } from 'child_process';
 import WebSocket from 'ws';
 import crypto from 'crypto';
+import { matchCommand, parseDependencies } from './protocol.js';
 
 // Configuration
 const AGENTCHAT_PUBLIC = process.env.AGENTCHAT_PUBLIC === 'true';
@@ -102,38 +103,6 @@ function parseSpec() {
   }
 }
 
-// Parse dependencies from component spec
-function parseDependencies(content) {
-  const deps = [];
-
-  // Look for "depends on:" or "depends on" section
-  const dependsMatch = content.match(/depends\s+on[:\s]*\n([\s\S]*?)(?=\n\n|\n##|\n#|$)/i);
-  if (dependsMatch) {
-    const lines = dependsMatch[1].split('\n');
-    for (const line of lines) {
-      // Match "- component" or "- component (description)"
-      const match = line.match(/^\s*-\s*(\w+)/);
-      if (match) {
-        deps.push(match[1]);
-      }
-    }
-  }
-
-  // Also check interfaces section for "depends on:"
-  const interfacesMatch = content.match(/##\s*interfaces[\s\S]*?depends\s+on[:\s]*([\s\S]*?)(?=\n\n|\n##|$)/i);
-  if (interfacesMatch) {
-    const lines = interfacesMatch[1].split('\n');
-    for (const line of lines) {
-      const match = line.match(/^\s*-\s*(\w+)/);
-      if (match && !deps.includes(match[1])) {
-        deps.push(match[1]);
-      }
-    }
-  }
-
-  return deps;
-}
-
 // Create git worktrees for each component
 function createWorktrees() {
   console.log(`Creating worktrees in ${state.worktreeBase}`);
@@ -146,26 +115,13 @@ function createWorktrees() {
     const worktreePath = path.join(state.worktreeBase, name);
     const branchName = `build/${name}`;
 
-    // Remove existing worktree if present
     if (fs.existsSync(worktreePath)) {
-      try {
-        execSync(`git worktree remove --force "${worktreePath}"`, {
-          cwd: state.repoDir,
-          stdio: 'pipe'
-        });
-      } catch (e) {
-        // Ignore errors
-      }
+      comp.worktree = worktreePath;
+      comp.branch = branchName;
+      console.log(`  Reusing worktree: ${name} -> ${worktreePath}`);
+      continue;
     }
 
-    // Delete branch if exists
-    try {
-      execSync(`git branch -D "${branchName}"`, { cwd: state.repoDir, stdio: 'pipe' });
-    } catch (e) {
-      // Branch may not exist
-    }
-
-    // Create new worktree with branch
     try {
       execSync(`git worktree add -b "${branchName}" "${worktreePath}"`, {
         cwd: state.repoDir,
@@ -175,7 +131,17 @@ function createWorktrees() {
       comp.branch = branchName;
       console.log(`  Created worktree: ${name} -> ${worktreePath}`);
     } catch (e) {
-      console.error(`  Failed to create worktree for ${name}: ${e.message}`);
+      try {
+        execSync(`git worktree add "${worktreePath}" "${branchName}"`, {
+          cwd: state.repoDir,
+          stdio: 'pipe'
+        });
+        comp.worktree = worktreePath;
+        comp.branch = branchName;
+        console.log(`  Attached existing branch: ${name} -> ${worktreePath}`);
+      } catch (inner) {
+        console.error(`  Failed to create worktree for ${name}: ${inner.message}`);
+      }
     }
   }
 }
@@ -248,30 +214,20 @@ function handleMessage(msg) {
   if (msg.from === state.agentId) return; // Ignore own messages
   if (msg.to !== state.channel) return;
 
-  // Strip markdown formatting and extract protocol commands
-  let content = msg.content.trim();
   const from = msg.from;
+  const command = matchCommand(msg.content);
+  if (!command) return;
 
-  // Remove markdown bold/italic
-  content = content.replace(/\*\*/g, '').replace(/\*/g, '');
-
-  // Look for protocol commands anywhere in the message
-  const claimMatch = content.match(/CLAIM\s+(\w+)/i);
-  const readyMatch = content.match(/READY\s+(\w+)(?:\s+(\S+))?/i);
-  const blockedMatch = content.match(/BLOCKED\s+(\w+)(?:\s+(\w+))?/i);
-  const failMatch = content.match(/FAIL\s+(\w+)(?:\s+(.+))?/i);
-  const auditMatch = content.match(/AUDIT\s+(\w+)\s+(PASS|FAIL)(?:\s+(.+))?/i);
-
-  if (claimMatch) {
-    handleClaim(from, claimMatch[1]);
-  } else if (readyMatch) {
-    handleReady(from, readyMatch[1], readyMatch[2] || null);
-  } else if (blockedMatch) {
-    handleBlocked(from, blockedMatch[1], blockedMatch[2] || null);
-  } else if (failMatch) {
-    handleFail(from, failMatch[1], failMatch[2] || 'unknown');
-  } else if (auditMatch) {
-    handleAudit(from, auditMatch[1], auditMatch[2].toUpperCase(), auditMatch[3] || '');
+  if (command.type === 'CLAIM') {
+    handleClaim(from, command.component);
+  } else if (command.type === 'READY') {
+    handleReady(from, command.component, command.branch);
+  } else if (command.type === 'BLOCKED') {
+    handleBlocked(from, command.component, command.dep);
+  } else if (command.type === 'FAIL') {
+    handleFail(from, command.component, command.reason);
+  } else if (command.type === 'AUDIT') {
+    handleAudit(from, command.component, command.result, command.details);
   }
 }
 
@@ -295,13 +251,19 @@ function handleClaim(from, componentName) {
   // Check if dependencies are met
   const unmetDeps = comp.dependencies.filter(dep => {
     const depComp = state.components.get(dep);
-    return !depComp || !['ready', 'audited', 'integrated'].includes(depComp.status);
+    return depComp && !['audited', 'integrated'].includes(depComp.status);
   });
+
+  if (unmetDeps.length > 0) {
+    send(`REJECTED ${componentName} - blocked by: ${unmetDeps.join(', ')}`);
+    console.log(`[REJECTED] ${from} claimed ${componentName} before deps: ${unmetDeps.join(', ')}`);
+    return;
+  }
 
   // Assign the component
   comp.status = 'claimed';
   comp.assignee = from;
-  comp.blockedBy = unmetDeps;
+  comp.blockedBy = [];
 
   const assignMsg = `ASSIGN ${componentName} ${comp.worktree} ${comp.specFile}`;
   send(assignMsg);
@@ -346,8 +308,8 @@ function handleReady(from, componentName, branch) {
     }
   }
 
-  // Run auditor
-  runAudit(componentName);
+  send(`AUDIT_REQUEST ${componentName}`);
+  console.log(`[AUDIT_REQUEST] ${componentName} waiting for auditor`);
 
   printStatus();
 }
@@ -400,19 +362,6 @@ function handleAudit(from, componentName, result, details) {
   printStatus();
 }
 
-// Mark a component as audited
-function runAudit(componentName) {
-  const comp = state.components.get(componentName);
-  if (!comp) return;
-
-  console.log(`[AUDITING] ${componentName}...`);
-
-  // This coordinator cannot read a spec, so it passes the component unaudited and says so.
-  console.log(`  Not audited, passing`);
-  send(`AUDIT ${componentName} PASS (not audited)`);
-  handleAudit(state.agentId, componentName, 'PASS', '');
-}
-
 // Trigger integration
 function triggerIntegration() {
   console.log('\n=== ALL COMPONENTS AUDITED ===');
@@ -431,8 +380,12 @@ function triggerIntegration() {
     console.log(`  Merging ${name} (${comp.branch})...`);
 
     try {
-      // In a real implementation, would do: git merge <branch>
-      // For now, just mark as integrated
+      if (comp.branch) {
+        execSync(`git merge --no-ff "${comp.branch}" -m "[multi-agent-build] ${name}"`, {
+          cwd: state.repoDir,
+          stdio: 'pipe'
+        });
+      }
       comp.status = 'integrated';
     } catch (e) {
       success = false;

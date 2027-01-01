@@ -124,7 +124,7 @@ some requirements are settled only by a person: the page looks nice, the rain so
 - the chart page looks nice. [partial: built, not yet judged]
   - judges: 40 people who read charts at work and have not seen it
   - asked: "which page looks nicer?", beside a page the author calls nice, sides shuffled, names hidden
-  - passes: 20 or more choose ours
+  - passes: 26 or more choose ours
 ```
 
 - **name the judges, the question, the comparison and the pass mark**, all before anyone looks. until then the line is `[unclear: question]`.

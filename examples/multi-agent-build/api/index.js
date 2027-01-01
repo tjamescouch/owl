@@ -48,7 +48,7 @@ app.put('/api/todos/:id', (req, res) => {
   if (!todo) return res.status(404).json({ error: 'Not found' });
 
   if (req.body.text !== undefined) todo.text = req.body.text;
-  if (req.body.done !== undefined) todo.done = req.body.done;
+  if (req.body.done !== undefined) todo.done = Boolean(req.body.done);
   res.json(todo);
 });
 

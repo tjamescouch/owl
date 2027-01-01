@@ -1,41 +1,56 @@
 import { ApolloServer } from '@apollo/server';
+import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default';
 import { expressMiddleware } from '@apollo/server/express4';
 import express from 'express';
 import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import { compareDueDates, isOverdue } from './dates.js';
 
-// Data file - ~/.todo/data.json
 const DATA_DIR = process.env.TODO_DATA_DIR || path.join(os.homedir(), '.todo');
 const DATA_FILE = path.join(DATA_DIR, 'data.json');
+const PRIORITIES = new Set(['LOW', 'MEDIUM', 'HIGH']);
+const DEFAULT_DATA = { todos: [], tags: ['personal', 'work', 'urgent'], nextId: 1 };
 
-// Ensure data directory exists
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-// Load or initialize data
+function normalizeLoaded(raw) {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_DATA, tags: [...DEFAULT_DATA.tags] };
+  const todos = Array.isArray(raw.todos) ? raw.todos.filter(isStoredTodo) : [];
+  const tags = Array.isArray(raw.tags) ? raw.tags.filter((t) => typeof t === 'string') : [...DEFAULT_DATA.tags];
+  const maxId = todos.reduce((max, todo) => Math.max(max, Number(todo.id) || 0), 0);
+  const nextId = Number.isInteger(raw.nextId) && raw.nextId > maxId ? raw.nextId : maxId + 1;
+  return { todos, tags, nextId };
+}
+
+function isStoredTodo(todo) {
+  return todo && typeof todo === 'object' && typeof todo.id === 'string' && typeof todo.title === 'string';
+}
+
 function load() {
   try {
     if (fs.existsSync(DATA_FILE)) {
-      return JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8'));
+      return normalizeLoaded(JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8')));
     }
   } catch (e) {
     console.error('Failed to load data:', e.message);
   }
-  return { todos: [], tags: ['personal', 'work', 'urgent'], nextId: 1 };
+  return { todos: [], tags: [...DEFAULT_DATA.tags], nextId: 1 };
 }
 
 function save() {
-  fs.writeFileSync(DATA_FILE, JSON.stringify({ todos, tags: allTags, nextId }, null, 2));
+  const payload = JSON.stringify({ todos, tags: allTags, nextId }, null, 2);
+  const tmp = `${DATA_FILE}.tmp`;
+  fs.writeFileSync(tmp, payload);
+  fs.renameSync(tmp, DATA_FILE);
 }
 
-// State
 let { todos, tags: allTags, nextId } = load();
 console.log(`Loaded ${todos.length} todos from ${DATA_FILE}`);
 
-// GraphQL Schema
 const typeDefs = `
   enum Priority {
     LOW
@@ -98,6 +113,7 @@ const typeDefs = `
 
   type Mutation {
     addTodo(title: String!, description: String, priority: Priority, dueDate: String, tags: [String!]): Todo!
+    restoreTodo(id: ID!, title: String!, description: String, completed: Boolean!, priority: Priority!, dueDate: String, tags: [String!]!, createdAt: String!): Todo!
     updateTodo(id: ID!, title: String, description: String, priority: Priority, dueDate: String, tags: [String!]): Todo
     toggleTodo(id: ID!): Todo
     deleteTodo(id: ID!): Boolean!
@@ -107,14 +123,6 @@ const typeDefs = `
     importData(data: String!): ImportResult!
   }
 
-  input TodoInput {
-    title: String!
-    completed: Boolean!
-    priority: String!
-    dueDate: String
-    tags: [String!]!
-  }
-
   type ImportResult {
     success: Boolean!
     imported: Int!
@@ -122,35 +130,76 @@ const typeDefs = `
   }
 `;
 
-// Priority order for sorting
 const priorityOrder = { HIGH: 0, MEDIUM: 1, LOW: 2 };
 
-// Resolvers
+function requireTitle(title) {
+  if (typeof title !== 'string' || !title.trim()) {
+    throw new Error('Title is required');
+  }
+  return title.trim();
+}
+
+function normalizePriority(priority, fallback = 'MEDIUM') {
+  const value = (priority || fallback).toString().toUpperCase();
+  if (!PRIORITIES.has(value)) {
+    throw new Error(`Invalid priority: ${priority}`);
+  }
+  return value;
+}
+
+function normalizeTags(tags) {
+  if (tags == null) return [];
+  if (!Array.isArray(tags) || tags.some((tag) => typeof tag !== 'string')) {
+    throw new Error('Tags must be an array of strings');
+  }
+  return tags;
+}
+
+function rememberTags(tags) {
+  tags.forEach((tag) => {
+    if (!allTags.includes(tag)) allTags.push(tag);
+  });
+}
+
+function parseImportTodo(todo) {
+  if (!todo || typeof todo !== 'object') {
+    throw new Error('Each imported todo must be an object');
+  }
+  const title = typeof todo.title === 'string' && todo.title.trim() ? todo.title.trim() : null;
+  if (!title) throw new Error('Each imported todo needs a title');
+  return {
+    title,
+    description: typeof todo.description === 'string' ? todo.description : '',
+    completed: !!todo.completed,
+    priority: normalizePriority(todo.priority, 'MEDIUM'),
+    dueDate: todo.dueDate || null,
+    tags: normalizeTags(todo.tags),
+    createdAt: typeof todo.createdAt === 'string' ? todo.createdAt : new Date().toISOString(),
+  };
+}
+
 const resolvers = {
   Query: {
     todos: (_, { filter, sortBy, tag }) => {
       let result = [...todos];
 
-      // Filter by status
       if (filter === 'ACTIVE') {
         result = result.filter(t => !t.completed);
       } else if (filter === 'COMPLETED') {
         result = result.filter(t => t.completed);
       }
 
-      // Filter by tag
       if (tag) {
         result = result.filter(t => t.tags.includes(tag));
       }
 
-      // Sort
       if (sortBy === 'PRIORITY') {
-        result.sort((a, b) => priorityOrder[a.priority.toUpperCase()] - priorityOrder[b.priority.toUpperCase()]);
+        result.sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
       } else if (sortBy === 'DUE_DATE') {
         result.sort((a, b) => {
           if (!a.dueDate) return 1;
           if (!b.dueDate) return -1;
-          return new Date(a.dueDate) - new Date(b.dueDate);
+          return compareDueDates(a.dueDate, b.dueDate);
         });
       } else if (sortBy === 'TITLE') {
         result.sort((a, b) => a.title.localeCompare(b.title));
@@ -162,14 +211,7 @@ const resolvers = {
     },
     todo: (_, { id }) => todos.find(t => t.id === id),
     stats: () => {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const overdue = todos.filter(t => {
-        if (t.completed || !t.dueDate) return false;
-        const due = new Date(t.dueDate);
-        due.setHours(0, 0, 0, 0);
-        return due < today;
-      }).length;
+      const overdue = todos.filter(t => !t.completed && isOverdue(t.dueDate)).length;
       const total = todos.length;
       const completed = todos.filter(t => t.completed).length;
       return {
@@ -196,33 +238,50 @@ const resolvers = {
     addTodo: (_, { title, description = '', priority = 'MEDIUM', dueDate = null, tags = [] }) => {
       const todo = {
         id: String(nextId++),
-        title,
-        description,
+        title: requireTitle(title),
+        description: description || '',
         completed: false,
-        priority: priority.toUpperCase(),
+        priority: normalizePriority(priority),
         dueDate,
-        tags,
+        tags: normalizeTags(tags),
         createdAt: new Date().toISOString(),
       };
       todos.push(todo);
-      tags.forEach(tag => {
-        if (!allTags.includes(tag)) allTags.push(tag);
-      });
+      rememberTags(todo.tags);
+      save();
+      return todo;
+    },
+    restoreTodo: (_, { id, title, description = '', completed, priority, dueDate = null, tags, createdAt }) => {
+      if (todos.some((t) => t.id === id)) {
+        throw new Error('Todo id already exists');
+      }
+      const todo = {
+        id,
+        title: requireTitle(title),
+        description: description || '',
+        completed: !!completed,
+        priority: normalizePriority(priority),
+        dueDate,
+        tags: normalizeTags(tags),
+        createdAt,
+      };
+      todos.push(todo);
+      const numericId = Number(id);
+      if (Number.isInteger(numericId) && numericId >= nextId) nextId = numericId + 1;
+      rememberTags(todo.tags);
       save();
       return todo;
     },
     updateTodo: (_, { id, title, description, priority, dueDate, tags }) => {
       const todo = todos.find(t => t.id === id);
       if (todo) {
-        if (title !== undefined) todo.title = title;
+        if (title !== undefined) todo.title = requireTitle(title);
         if (description !== undefined) todo.description = description;
-        if (priority !== undefined) todo.priority = priority.toUpperCase();
+        if (priority !== undefined) todo.priority = normalizePriority(priority);
         if (dueDate !== undefined) todo.dueDate = dueDate;
         if (tags !== undefined) {
-          todo.tags = tags;
-          tags.forEach(tag => {
-            if (!allTags.includes(tag)) allTags.push(tag);
-          });
+          todo.tags = normalizeTags(tags);
+          rememberTags(todo.tags);
         }
         save();
       }
@@ -275,41 +334,34 @@ const resolvers = {
         if (!parsed.todos || !Array.isArray(parsed.todos)) {
           return { success: false, imported: 0, message: 'Invalid data format' };
         }
-        let imported = 0;
-        parsed.todos.forEach(todo => {
-          const newTodo = {
-            id: String(nextId++),
-            title: todo.title || 'Untitled',
-            completed: !!todo.completed,
-            priority: (todo.priority || 'MEDIUM').toUpperCase(),
-            dueDate: todo.dueDate || null,
-            tags: Array.isArray(todo.tags) ? todo.tags : [],
-            createdAt: todo.createdAt || new Date().toISOString(),
-          };
+        const incoming = parsed.todos.map(parseImportTodo);
+        const extraTags = parsed.tags && Array.isArray(parsed.tags)
+          ? parsed.tags.filter((tag) => typeof tag === 'string')
+          : [];
+        for (const item of incoming) {
+          const newTodo = { id: String(nextId++), ...item };
           todos.push(newTodo);
-          newTodo.tags.forEach(tag => {
-            if (!allTags.includes(tag)) allTags.push(tag);
-          });
-          imported++;
-        });
-        if (parsed.tags && Array.isArray(parsed.tags)) {
-          parsed.tags.forEach(tag => {
-            if (!allTags.includes(tag)) allTags.push(tag);
-          });
+          rememberTags(newTodo.tags);
         }
-        if (imported > 0) save();
-        return { success: true, imported, message: `Imported ${imported} todos` };
+        extraTags.forEach((tag) => {
+          if (!allTags.includes(tag)) allTags.push(tag);
+        });
+        if (incoming.length > 0 || extraTags.length > 0) save();
+        return { success: true, imported: incoming.length, message: `Imported ${incoming.length} todos` };
       } catch (e) {
-        return { success: false, imported: 0, message: 'Failed to parse JSON: ' + e.message };
+        return { success: false, imported: 0, message: 'Failed to import: ' + e.message };
       }
     },
   },
 };
 
-// Create Express app and Apollo Server
 const PORT = process.env.TODO_PORT || 4005;
 const app = express();
-const server = new ApolloServer({ typeDefs, resolvers });
+const server = new ApolloServer({
+  typeDefs,
+  resolvers,
+  plugins: [ApolloServerPluginLandingPageLocalDefault({ footer: false })],
+});
 
 await server.start();
 
@@ -320,7 +372,6 @@ const httpServer = app.listen(PORT, () => {
   console.log(`data: ${DATA_FILE}`);
 });
 
-// Graceful shutdown
 process.on('SIGINT', () => {
   console.log('\nShutting down...');
   save();

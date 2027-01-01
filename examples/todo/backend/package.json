@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "test": "node --test index.test.js"
+    "test": "node --test index.test.js dates.test.js"
   },
   "dependencies": {
     "@apollo/server": "^4.10.0",

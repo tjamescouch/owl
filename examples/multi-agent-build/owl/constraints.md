@@ -1,5 +1,7 @@
 # constraints
 
+communication, timing, git, and claim rules for multi-agent builds.
+
 ## communication
 
 - all coordination happens via AgentChat
@@ -11,8 +13,8 @@
 ```
 TASKS <spec-url>            - coordinator broadcasts available components
 CLAIM <component>           - agent announces intent to build
-ACK <component> <agent>     - coordinator confirms assignment
-REJECT <component> <reason> - coordinator denies claim
+ASSIGN <component> <worktree> <spec> - coordinator confirms assignment
+REJECTED <component> <reason> - coordinator denies claim
 PROGRESS <component> <pct>  - periodic status update
 BLOCKED <component> <dep>   - waiting on dependency
 READY <component> <pr-url>  - implementation complete, PR created
@@ -44,14 +46,14 @@ ABORT <component> <reason>  - agent voluntarily releases task
 
 ## claim protocol
 
-**CRITICAL: agents MUST wait for ACK before starting work**
+**CRITICAL: agents MUST wait for ASSIGN before starting work**
 
 1. agent sends CLAIM <component>
 2. coordinator validates (not already claimed, deps met)
-3. coordinator sends ACK <component> <agent> or REJECT <component> <reason>
-4. only after ACK does agent begin implementation
+3. coordinator sends ASSIGN <component> <worktree> <spec> or REJECTED <component> <reason>
+4. only after ASSIGN does agent begin implementation
 
-claims without ACK within 2 minutes are considered expired.
+claims without ASSIGN within 2 minutes are considered expired.
 
 ## conflict resolution
 
@@ -72,7 +74,7 @@ claims without ACK within 2 minutes are considered expired.
 this prevents race conditions where agents miss critical updates.
 
 broadcast requirements:
-- ACK/REJECT: all agents see who claimed what
+- ASSIGN/REJECTED: all agents see who claimed what
 - READY: all agents know component is awaiting audit
 - MERGED: all agents know dependency is satisfied
 - TIMEOUT/RETRY: all agents know component is available again

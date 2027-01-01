@@ -1,5 +1,7 @@
 # constraints
 
+stack, style, and port rules for the poll example.
+
 ## stack
 
 - backend: node, express

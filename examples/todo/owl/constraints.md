@@ -1,10 +1,12 @@
 # constraints
 
+stack, style, and port rules for the todo example.
+
 ## stack
 
 - backend: node, express, apollo server
 - frontend: react, vite, apollo client
-- no database: in-memory storage is fine
+- no database: todos persist to a local JSON file
 
 ## style
 

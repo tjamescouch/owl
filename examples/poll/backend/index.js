@@ -2,16 +2,16 @@ import express from 'express';
 import cors from 'cors';
 import { createServer } from 'http';
 import { WebSocketServer } from 'ws';
+import { randomBytes } from 'crypto';
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-// In-memory storage
 const polls = new Map();
 const subscribers = new Map(); // pollId -> Set of WebSocket clients
+const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
-// Broadcast poll update to all subscribers
 const broadcast = (pollId, poll) => {
   const clients = subscribers.get(pollId);
   if (!clients) return;
@@ -21,22 +21,34 @@ const broadcast = (pollId, poll) => {
   });
 };
 
-// Generate 6-char random id
-const genId = () => Math.random().toString(36).substring(2, 8);
+const genId = () => {
+  for (;;) {
+    const bytes = randomBytes(6);
+    let id = '';
+    for (const b of bytes) id += ID_ALPHABET[b % 36];
+    if (!polls.has(id)) return id;
+  }
+};
 
-// POST /polls - create poll
+function validOptions(options) {
+  return Array.isArray(options)
+    && options.length >= 2
+    && options.length <= 6
+    && options.every((text) => typeof text === 'string' && text.trim());
+}
+
 app.post('/polls', (req, res) => {
-  const { question, options } = req.body;
+  const { question, options } = req.body || {};
 
-  if (!question || !options || !Array.isArray(options) || options.length < 2 || options.length > 6) {
-    return res.status(400).json({ error: 'Need question and 2-6 options' });
+  if (typeof question !== 'string' || !question.trim() || !validOptions(options)) {
+    return res.status(400).json({ error: 'Need question and 2-6 non-empty options' });
   }
 
   const id = genId();
   const poll = {
     id,
-    question,
-    options: options.map(text => ({ text, votes: 0 })),
+    question: question.trim(),
+    options: options.map(text => ({ text: text.trim(), votes: 0 })),
     createdAt: new Date().toISOString(),
   };
 
@@ -44,7 +56,6 @@ app.post('/polls', (req, res) => {
   res.json(poll);
 });
 
-// GET /polls/recent - list recent polls
 app.get('/polls/recent', (req, res) => {
   const recent = [...polls.values()]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
@@ -52,20 +63,18 @@ app.get('/polls/recent', (req, res) => {
   res.json(recent);
 });
 
-// GET /polls/:id - get poll
 app.get('/polls/:id', (req, res) => {
   const poll = polls.get(req.params.id);
   if (!poll) return res.status(404).json({ error: 'Not found' });
   res.json(poll);
 });
 
-// POST /polls/:id/vote - vote on option
 app.post('/polls/:id/vote', (req, res) => {
   const poll = polls.get(req.params.id);
   if (!poll) return res.status(404).json({ error: 'Not found' });
 
-  const { option } = req.body;
-  if (typeof option !== 'number' || option < 0 || option >= poll.options.length) {
+  const { option } = req.body || {};
+  if (typeof option !== 'number' || !Number.isInteger(option) || option < 0 || option >= poll.options.length) {
     return res.status(400).json({ error: 'Invalid option' });
   }
 
@@ -74,13 +83,11 @@ app.post('/polls/:id/vote', (req, res) => {
   res.json(poll);
 });
 
-// Create HTTP server and WebSocket server
+const PORT = Number(process.env.POLL_PORT) || 4010;
 const server = createServer(app);
 const wss = new WebSocketServer({ server });
 
-// WebSocket connection handler
 wss.on('connection', (ws, req) => {
-  // Extract poll id from URL: /polls/:id/stream
   const match = req.url.match(/^\/polls\/([a-z0-9]+)\/stream$/);
   if (!match) {
     ws.close(1008, 'Invalid path');
@@ -94,16 +101,13 @@ wss.on('connection', (ws, req) => {
     return;
   }
 
-  // Add to subscribers
   if (!subscribers.has(pollId)) {
     subscribers.set(pollId, new Set());
   }
   subscribers.get(pollId).add(ws);
 
-  // Send current state on connect
   ws.send(JSON.stringify({ type: 'init', poll }));
 
-  // Remove on disconnect
   ws.on('close', () => {
     const clients = subscribers.get(pollId);
     if (clients) {
@@ -113,7 +117,11 @@ wss.on('connection', (ws, req) => {
   });
 });
 
-server.listen(4010, () => {
-  console.log('Poll API ready at http://localhost:4010');
-  console.log('WebSocket streams at ws://localhost:4010/polls/:id/stream');
-});
+if (process.env.POLL_NO_LISTEN !== '1') {
+  server.listen(PORT, () => {
+    console.log(`Poll API ready at http://localhost:${PORT}`);
+    console.log('WebSocket streams at ws://localhost:4010/polls/:id/stream');
+  });
+}
+
+export { app, server, genId, validOptions };

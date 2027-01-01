@@ -4,7 +4,7 @@ graphql api for todo operations.
 
 ## state
 
-- list of todos in memory
+- list of todos persisted to a local JSON file
 - each todo has: id, title, description, completed, priority, dueDate, tags, createdAt
 
 ## capabilities

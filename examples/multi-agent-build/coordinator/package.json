@@ -6,7 +6,8 @@
     "mab-coordinator": "./index.js"
   },
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test protocol.test.js"
   },
   "dependencies": {
     "ws": "^8.14.0"
